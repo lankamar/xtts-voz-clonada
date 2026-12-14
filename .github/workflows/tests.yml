@@ -1,0 +1,19 @@
+name: Pruebas
+on:
+  push:
+    branches: [SIMULADOR]
+  pull_request:
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Parser SSML (sin descargar el modelo)
+        run: pip install pytest && python -m pytest -q tests
+      - name: Sintaxis del servidor y scripts
+        run: python -m py_compile server/server.py server/ssml.py && bash -n setup.sh && bash -n start_server.sh
+      - name: Ninguna muestra de voz en el repositorio
+        run: "! git ls-files | grep -iE '\\.(wav|m4a|mp3|flac|ogg)$'"

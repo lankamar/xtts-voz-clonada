@@ -205,3 +205,10 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# Muestras de voz: son datos biométricos personales, nunca se suben al repositorio
+server/speakers/*
+!server/speakers/.gitkeep
+*.wav
+*.m4a
+*.mp3

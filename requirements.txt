@@ -1,7 +1,7 @@
 # =============================================================================
 # LANKAMAR TTS — Dependencias
 # =============================================================================
-# Versiones exactas probadas y verificadas en Windows con Conda (Python 3.11)
+# Versiones exactas probadas en Windows con Python 3.11 (venv o Conda)
 # Entorno: coquitts (Anaconda local en el directorio del proyecto)
 #
 # IMPORTANTE: NO actualizar estas versiones sin verificar compatibilidad.

@@ -190,6 +190,7 @@
         }
 
         const blob   = await respuesta.blob();
+        if (audio.src && audio.src.startsWith('blob:')) URL.revokeObjectURL(audio.src);
         const srcUrl = URL.createObjectURL(blob);
         audio.src = srcUrl;
         audio.play();

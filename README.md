@@ -1,190 +1,67 @@
-# XTTS Voz Clonada
+# XTTS Voz Clonada (LANKAMAR TTS v2)
 
-> Servidor **XTTS v2** con clonacion de voz local, API REST con CORS, frontend web dark mode y documentacion completa de instalacion paso a paso.
+Servidor local de texto a voz que **habla con tu propia voz**. Usa el modelo **XTTS v2** (Coqui, fork mantenido por Idiap): a partir de unas muestras grabadas, sintetiza cualquier texto en español. Corre en tu computadora, con una página web sencilla para escribir y escuchar.
 
----
+## El problema
 
-## Que hace este proyecto
+Marcelo estudia e investiga conversando con modelos de lenguaje, y leer en pantalla durante horas cansa. Quería **escuchar** esas respuestas, y no con una voz genérica de la nube, sino con una voz propia, sin depender de un servicio externo. También sirve para narrar material educativo. La historia completa está en [`BITACORA.md`](BITACORA.md).
 
-- Clona tu voz desde un audio `.wav` de referencia
-- Levanta un servidor local en el puerto `5051` con API REST
-- Expone un frontend web para escribir texto y escuchar el audio generado con tu voz
-- CORS completamente abierto para usarlo desde cualquier pagina o herramienta
+## Qué hace
 
----
+- **Servidor Flask** en `http://127.0.0.1:5001`, que sirve también la página web: por eso no hay problemas de CORS.
+- **`POST /tts`** con `{"text": "..."}` devuelve un WAV (24 kHz, 16 bits).
+- **Voz clonada** a partir de `server/speakers/muestra_01.wav` … `muestra_04.wav` (o una sola, `muestra.wav`). Con varias muestras, XTTS promedia la voz y el acento queda más estable.
+- **SSML básico:**
+  - `<break time="400ms"/>` agrega pausas;
+  - `<prosody rate="slow">` cambia la velocidad, entre 0,5 y 2,0;
+  - `<sub alias="...">` reemplaza un texto por otro;
+  - `<p>` y `<s>` hacen pausas naturales.
+- Idioma fijo: **español**. El modelo conoce otros 16, pero la app no tiene selector.
 
-## Requisitos
+## Privacidad y licencias
 
-| Requisito | Version |
-|---|---|
-| Python | 3.10 (exactamente) |
-| GPU NVIDIA | Recomendada (CUDA 11.8+) |
-| RAM | 8 GB minimo, 16 GB recomendado |
-| Espacio en disco | ~5 GB (modelo + dependencias) |
+- La síntesis es local. Internet se usa solo la primera vez, para descargar el modelo (unos 2 GB), y para la tipografía de la página.
+- **Las muestras de voz no se suben nunca al repositorio** (`.gitignore` excluye `server/speakers/` y los archivos de audio). Una voz es un dato biométrico: clonala solo si es tuya o tenés permiso expreso de su dueño.
+- **El código** de este repositorio es MIT.
+- **El modelo XTTS v2** tiene otra licencia, la [Coqui Public Model License](https://coqui.ai/cpml) (ver la [ficha oficial del modelo](https://huggingface.co/coqui/XTTS-v2)), que **no permite uso comercial**. Por eso este proyecto sirve para uso personal, educativo y de investigación, pero no para vender audio generado con él.
 
-> Sin GPU funciona igual con `--use-cpu`, pero la generacion es mas lenta.
+## Instalación
 
----
-
-## Instalacion
-
-### 1. Clonar el repo
+Requisitos: **Python 3.11**. No se necesita GPU, aunque sin ella la síntesis es lenta. Con 8 GB de RAM funciona si cerrás los otros programas.
 
 ```bash
-git clone https://github.com/lankamar/xtts-voz-clonada.git
-cd xtts-voz-clonada
-```
-
-### 2. Instalar dependencias
-
-**Linux / Mac / WSL:**
-```bash
-chmod +x setup.sh start_server.sh
-./setup.sh
-```
-
-**Windows:**
-```batch
-setup.bat
-```
-
-El script hace todo automaticamente:
-- Crea entorno virtual `venv/` con Python 3.10
-- Instala PyTorch con CUDA 11.8
-- Instala `xtts-api-server` y todas las dependencias
-- Crea las carpetas `server/speakers/` y `output/`
-
-### 3. Agregar tu audio de referencia
-
-Copia tu archivo de voz a:
-```
-server/speakers/TU_NOMBRE.wav
-```
-
-Requisitos del audio:
-- Formato: WAV, PCM
-- Canales: Mono
-- Sample rate: 22050 Hz (o 44100 Hz)
-- Duracion: **minimo 6 segundos**, idealmente 10-30 seg
-- Sin ruido de fondo
-
-> Podés convertir cualquier audio con [Audacity](https://www.audacityteam.org/) (gratis).
-
----
-
-## Uso
-
-### Levantar el servidor
-
-**Linux / Mac / WSL:**
-```bash
+./setup.sh          # Linux/Mac/WSL (agregá «cuda» si tenés GPU NVIDIA)
 ./start_server.sh
 ```
 
-**Windows:**
-```batch
-start_server.bat
-```
+En Windows: `setup.bat` y después `start.bat`.
 
-El servidor queda en:
-- **API**: `http://localhost:5051`
-- **Documentacion Swagger**: `http://localhost:5051/docs`
+Antes de iniciar, copiá tus muestras en `server/speakers/`: WAV mono, de al menos 6 segundos cada una, con voz clara y sin música. Después abrí http://127.0.0.1:5001.
 
-### Abrir el frontend
+Las versiones de `requirements.txt` están fijadas a propósito: `coqui-tts 0.25.3` necesita `torch 2.5.1` y `transformers 4.46.2`. Con versiones más nuevas, el modelo no carga.
 
-```bash
-cd frontend
-python -m http.server 8080
-```
+## Estado y límites
 
-Entrar a `http://localhost:8080` en el navegador.
+- Funcionó en Windows con las muestras de Marcelo. El acento sale más neutro que rioplatense, y por eso se agregaron las varias muestras. En una PC de 8 GB y sin GPU es lento.
+- No hay pruebas automáticas del modelo, porque exigiría descargar 2 GB en cada corrida. El CI prueba el parser SSML, que es la parte propia del proyecto.
+- Versiones anteriores del README describían otro servidor (`xtts-api-server` en el puerto 5051, con `/docs`, `/speakers` y CORS abierto). Ese código ya no está: el servidor actual es el de `server/server.py`.
 
-> Importante: abrir el frontend desde un servidor HTTP, NO desde `file://`, para evitar errores de CORS.
+## Historial
 
----
-
-## Endpoints API
-
-| Metodo | Endpoint | Descripcion |
-|---|---|---|
-| GET | `/speakers` | Lista los archivos de voz disponibles |
-| POST | `/tts_to_audio` | Genera WAV con voz clonada |
-| POST | `/tts_stream` | Streaming de audio en tiempo real |
-| POST | `/set_tts_settings` | Cambia configuracion (idioma, temperatura, etc) |
-
-### Ejemplo de llamada
-
-```javascript
-fetch('http://127.0.0.1:5051/tts_to_audio', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({
-    text: 'Hola, soy Marcelo.',
-    speaker_wav: 'marcelo',  // nombre del .wav sin extension
-    language: 'es'
-  })
-})
-.then(r => r.blob())
-.then(b => new Audio(URL.createObjectURL(b)).play());
-```
-
----
-
-## Idiomas soportados por XTTS v2
-
-`es` `en` `pt` `fr` `de` `it` `pl` `ru` `nl` `cs` `ar` `zh-cn` `ja` `hu` `ko` `tr`
-
----
-
-## Estructura del repositorio
-
-```
-extts-voz-clonada/
-├── .gitignore              # Excluye venv, modelos, audios privados
-├── LICENSE                 # MIT
-├── README.md
-├── requirements.txt        # Dependencias Python
-├── setup.sh                # Instalacion Linux/Mac/WSL
-├── setup.bat               # Instalacion Windows
-├── start_server.sh         # Arranque del servidor Linux/Mac
-├── start_server.bat        # Arranque del servidor Windows
-├── server/
-│   └── speakers/           # Tus archivos .wav de referencia (NO versionados)
-├── output/                 # Audios generados (NO versionados)
-└── frontend/
-    └── index.html          # Interfaz web dark mode
-```
-
----
-
-## Flags utiles del servidor
-
-```bash
-# Sin GPU
---use-cpu
-
-# Acelerar con DeepSpeed (GPU compatible)
---deepspeed
-
-# Cambiar puerto
---port 5051
-
-# Habilitar CORS (siempre incluirlo para uso desde browser)
---cors
-```
-
----
+- **2.1 (13/12/2026):**
+  - El parser SSML se separó en `server/ssml.py`, con pruebas.
+  - Las pausas y la velocidad fuera de rango ya no rompen la síntesis.
+  - El navegador ya no recibe la traza completa del error.
+  - Los scripts de instalación usan Python 3.11 y `torch 2.5.1`, y los de arranque lanzan el servidor real.
+  - Se protegieron las muestras de voz en `.gitignore`.
+  - El README describe el código actual y la licencia del modelo.
+- **2.0:** servidor Flask propio, varias muestras de voz y SSML.
+- **1.0:** primera versión con `xtts-api-server`.
 
 ## Autor
 
-**Marcelo Omar Lancry Kamycki** (LANKAMAR)  
-Licenciado en Enfermeria | IA aplicada a salud y educacion  
-Hospital de Clinicas — Universidad de Buenos Aires  
-
-[github.com/lankamar](https://github.com/lankamar)
+**Marcelo Omar Lancry Kamycki** (LANKAMAR). Licenciado en Enfermería, IA aplicada a salud y educación. Hospital de Clínicas, Universidad de Buenos Aires. [github.com/lankamar](https://github.com/lankamar)
 
 ---
 
-## Licencia
-
-MIT License — libre para uso personal y comercial.
+*Investigación de Marcelo, basada en evidencia y a la espera de la revisión de sus pares.*
